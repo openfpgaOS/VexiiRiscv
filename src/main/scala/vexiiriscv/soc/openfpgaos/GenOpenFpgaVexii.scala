@@ -60,13 +60,38 @@ class OpenFpgaVexii(param: ParamSimple, regions: Seq[PmaRegion]) extends Compone
   val mainRegions = regions.filter(_.isMain)
   val ioRegions   = regions.filterNot(_.isMain)
 
-  // Main-memory regions are reachable from both I$ and D$; tag each
-  // bridge's endpoint independently so the PMA model stays consistent.
+  // Split-memory PMA (2026-04-17):
+  //   CRAM0 (0x30000000, 16 MB): I-bridge only.  Holds all code
+  //     (OS .text and app .text/.init/.init_array).  Removing CRAM0
+  //     from d_axi is a HW guarantee that the D$ (including the
+  //     hardware prefetcher) can never reach CRAM0 — which keeps
+  //     the CRAM0 AXI slave single-master.  Boot-time OS writes to
+  //     CRAM0 go through the 0x38xxxxxx uncached alias (ioBridge).
+  //   SDRAM (0x10000000, 64 MB): D-bridge only.  Holds all data
+  //     (OS .rodata/.data/.bss, app .rodata/.data/.bss, heap, FBs).
+  //     Removing SDRAM from i_axi means any instruction fetch from
+  //     SDRAM traps on PMA — turning a would-be silent-corruption
+  //     into a loud fault.  Requires that app .text has been moved
+  //     out of SDRAM (see api/app.ld).
+  def isCram0(r: PmaRegion): Boolean = {
+    r.mapping.lowerBound.toLong == 0x30000000L
+  }
+  def isSdram(r: PmaRegion): Boolean = {
+    r.mapping.lowerBound.toLong == 0x10000000L
+  }
+
+  // TEMP 2026-04-17: SDRAM still visible to the I-bridge while we
+  // iterate on the full split-memory bring-up.  The CRAM0→d_axi
+  // exclusion is the hypothesis we already validated (10/10 test
+  // iterations pass with BCR=0x641F), so we keep that.  Dropping
+  // SDRAM from i_axi was too aggressive in the last pass: the OS
+  // traps with cause=0 PC=0 before printing past "HAL init" and we
+  // haven't root-caused why yet.
   val iVirts = for (r <- mainRegions) yield new VirtualEndpoint(iBridge.down, r.mapping) {
     self.addTag(PMA.MAIN)
     if (r.isExecutable) self.addTag(PMA.EXECUTABLE)
   }
-  val dVirts = for (r <- mainRegions) yield new VirtualEndpoint(dBridge.down, r.mapping) {
+  val dVirts = for (r <- mainRegions if !isCram0(r)) yield new VirtualEndpoint(dBridge.down, r.mapping) {
     self.addTag(PMA.MAIN)
     if (r.isExecutable) self.addTag(PMA.EXECUTABLE)
   }
