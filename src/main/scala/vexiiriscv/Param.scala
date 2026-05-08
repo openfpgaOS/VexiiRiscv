@@ -629,6 +629,12 @@ class ParamSimple() {
     opt[Unit]("with-hart-id-input-defaulted") action { (v, c) => privParam.withHartIdInputDefaulted = true }
     opt[Unit]("fma-reduced-accuracy") action { (v, c) => fpuMulParam.fmaFullAccuracy = false }
     opt[Unit]("fpu-ignore-subnormal") action { (v, c) => fpuIgnoreSubnormal = true }
+    opt[Int]("fpu-wb-at") action { (v, c) => fpuWbAt = v }
+    opt[Int]("fpu-add-preshift-stage") action { (v, c) => fpuAddSharedParam.preShiftStage = v }
+    opt[Int]("fpu-add-shifter-stage") action { (v, c) => fpuAddSharedParam.shifterStage = v }
+    opt[Int]("fpu-add-math-stage") action { (v, c) => fpuAddSharedParam.mathStage = v }
+    opt[Int]("fpu-add-norm-stage") action { (v, c) => fpuAddSharedParam.normStage = v }
+    opt[Int]("fpu-add-pack-at") action { (v, c) => fpuAddSharedParam.packAt = v }
     opt[Unit]("with-aligner-buffer").unbounded() action { (v, c) => withAlignerBuffer = true }
     opt[Unit]("with-dispatcher-buffer") action { (v, c) => withDispatcherBuffer = true }
     opt[Unit]("with-supervisor") action { (v, c) => addISA("s", "u") }
