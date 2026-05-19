@@ -149,6 +149,12 @@ class ParamSimple() {
   var fetchL1RefillCount = 1
   var fetchL1Prefetch = "none"
   var fetchL1TagsReadAsync = false
+  var fetchL1ReadAt = 0
+  var fetchL1HitsAt = 1
+  var fetchL1HitAt = 1
+  var fetchL1BankMuxesAt = 1
+  var fetchL1BankMuxAt = 2
+  var fetchL1CtrlAt = 2
   var fetchBus = FetchBusEnum.native
   var lsuBus = LsuBusEnum.native
   var lsuL1Bus = LsuL1BusEnum.native
@@ -232,6 +238,15 @@ class ParamSimple() {
     rspAt = 2
   )
 
+  def fetchL1PmpTiming = new PmpPortParameter(
+    napotMatchAt = fetchL1ReadAt + 1,
+    napotHitsAt = fetchL1ReadAt + 1,
+    torCmpAt = fetchL1ReadAt + 1,
+    torHitsAt = fetchL1ReadAt + 2,
+    hitsAt = fetchL1ReadAt + 2,
+    rspAt = fetchL1ReadAt + 2
+  )
+
   var lsuL1PmpParam = new PmpPortParameter(
     napotMatchAt = 1,
     napotHitsAt = 1,
@@ -272,7 +287,7 @@ class ParamSimple() {
   )
 
 
-  def alignerPluginFetchAt = fetchL1Enable.mux(2, 1+fetchForkAt)
+  def alignerPluginFetchAt = fetchL1Enable.mux(fetchL1CtrlAt, 1+fetchForkAt)
   def fetchMemDataWidth = 32*decoders max fetchMemDataWidthMin
   def lsuMemDataWidth = xlen max lsuMemDataWidthMin max withRvd.mux(64, 0)
   def memDataWidth = List(fetchMemDataWidth, lsuMemDataWidth).max
@@ -682,6 +697,12 @@ class ParamSimple() {
     opt[String]("fetch-l1-hardware-prefetch") action { (v, c) => fetchL1Prefetch = v }
     opt[Int]("fetch-l1-mem-data-width-min").unbounded() action { (v, c) => fetchMemDataWidthMin = v }
     opt[Unit]("fetch-reduced-bank") action { (v, c) => fetchL1ReducedBank = true }
+    opt[Int]("fetch-l1-read-at") action { (v, c) => fetchL1ReadAt = v }
+    opt[Int]("fetch-l1-hits-at") action { (v, c) => fetchL1HitsAt = v }
+    opt[Int]("fetch-l1-hit-at") action { (v, c) => fetchL1HitAt = v }
+    opt[Int]("fetch-l1-bank-muxes-at") action { (v, c) => fetchL1BankMuxesAt = v }
+    opt[Int]("fetch-l1-bank-mux-at") action { (v, c) => fetchL1BankMuxAt = v }
+    opt[Int]("fetch-l1-ctrl-at") action { (v, c) => fetchL1CtrlAt = v }
     opt[Int]("lsu-l1-sets").unbounded() action { (v, c) => lsuL1Sets = v }
     opt[Int]("lsu-l1-ways").unbounded() action { (v, c) => lsuL1Ways = v }
     opt[Int]("lsu-l1-store-buffer-slots") action { (v, c) => lsuStoreBufferSlots = v }
@@ -846,6 +867,12 @@ class ParamSimple() {
         fetchDataWidth = 32*decoders,
         memDataWidth = fetchMemDataWidth,
         reducedBankWidth = fetchL1ReducedBank,
+        readAt = fetchL1ReadAt,
+        hitsAt = fetchL1HitsAt,
+        hitAt = fetchL1HitAt,
+        bankMuxesAt = fetchL1BankMuxesAt,
+        bankMuxAt = fetchL1BankMuxAt,
+        ctrlAt = fetchL1CtrlAt,
         hitsWithTranslationWays = true,
         tagsReadAsync = fetchL1TagsReadAsync,
         bootMemClear = bootMemClear,
@@ -854,7 +881,7 @@ class ParamSimple() {
           case false => null
           case true => fetchTpp
         },
-        pmpPortParameter = fetchL1PmpParam
+        pmpPortParameter = fetchL1PmpTiming
       )
 
       fetchL1Prefetch match {
