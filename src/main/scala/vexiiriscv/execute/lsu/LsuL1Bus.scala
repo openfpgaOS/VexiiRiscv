@@ -35,7 +35,7 @@ case class LsuL1Bus(p : LsuL1BusParameter) extends Bundle with IMasterSlave {
     val ret = LsuL1Bus(
       p = p.copy(
         dataWidth = newDataWidth,
-        withReducedBandwidth = p.withReducedBandwidth || newDataWidth > p.dataWidth
+        withReducedBandwidth = p.withReducedBandwidth || newDataWidth != p.dataWidth
       )
     )
 
@@ -488,7 +488,7 @@ case class LsuL1ReadBus(p : LsuL1BusParameter) extends Bundle with IMasterSlave 
     val ret = LsuL1ReadBus(
       p = p.copy(
         dataWidth = newDataWidth,
-        withReducedBandwidth = p.withReducedBandwidth || newDataWidth > p.dataWidth
+        withReducedBandwidth = p.withReducedBandwidth || newDataWidth != p.dataWidth
       )
     )
 
@@ -501,7 +501,7 @@ case class LsuL1ReadBus(p : LsuL1BusParameter) extends Bundle with IMasterSlave 
     rsp.data  := rspOutputStream.payload
     rsp.id    := ret.rsp.id
     rsp.error := ret.rsp.error
-    rspOutputStream.ready :=  (if(p.withReducedBandwidth) rspOutputStream.ready else True)
+    rspOutputStream.ready :=  (if(p.withReducedBandwidth) rsp.ready else True)
   }.ret
 
   def toBmb(): Bmb = new Composite(this, "toBmb"){
@@ -570,7 +570,7 @@ case class LsuL1WriteBus(p : LsuL1BusParameter) extends Bundle with IMasterSlave
     val ret = LsuL1WriteBus(
       p = p.copy(
         dataWidth = newDataWidth,
-        withReducedBandwidth = p.withReducedBandwidth || newDataWidth > p.dataWidth
+        withReducedBandwidth = p.withReducedBandwidth || newDataWidth != p.dataWidth
       )
     )
 

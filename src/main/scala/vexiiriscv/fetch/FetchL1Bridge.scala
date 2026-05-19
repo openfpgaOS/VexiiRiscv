@@ -25,7 +25,7 @@ class FetchL1Axi4Plugin() extends FiberPlugin {
   val logic = during build new Area{
     val fcp = host[FetchL1Plugin]
     fcp.logic.bus.setAsDirectionLess()
-    val axi = master(fcp.logic.bus.toAxi4())
+    val axi = master(fcp.logic.bus.resizer(32).toAxi4())
   }
 }
 
@@ -36,4 +36,3 @@ class FetchL1WishbonePlugin() extends FiberPlugin {
     val bus = master(fcp.logic.bus.toWishbone())
   }
 }
-

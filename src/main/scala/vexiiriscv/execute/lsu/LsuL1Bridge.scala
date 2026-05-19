@@ -41,7 +41,7 @@ class LsuL1Axi4Plugin() extends FiberPlugin {
   val logic = during build new Area{
     val lsucp = host[LsuL1Plugin]
     lsucp.logic.bus.setAsDirectionLess()
-    val axi = master(lsucp.logic.bus.toAxi4())
+    val axi = master(lsucp.logic.bus.resizer(32).toAxi4())
   }
 }
 

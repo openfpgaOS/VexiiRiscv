@@ -125,7 +125,8 @@ case class FetchL1Bus(p : FetchL1BusParam) extends Bundle with IMasterSlave {
   def resizer(newDataWidth : Int) : FetchL1Bus = new Composite(this, "resizer"){
     val ret = FetchL1Bus(
       p.copy(
-        withBackPresure = withBackPresure || newDataWidth > dataWidth
+        dataWidth = newDataWidth,
+        withBackPresure = withBackPresure || newDataWidth != dataWidth
       )
     )
 
@@ -136,6 +137,7 @@ case class FetchL1Bus(p : FetchL1BusParam) extends Bundle with IMasterSlave {
 
     rsp.valid := rspOutputStream.valid
     rsp.data  := rspOutputStream.payload
+    rsp.id    := ret.rsp.id
     rsp.error := ret.rsp.error
     rspOutputStream.ready :=  (if(withBackPresure) rsp.ready else True)
   }.ret
