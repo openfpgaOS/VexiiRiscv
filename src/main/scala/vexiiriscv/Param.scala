@@ -807,7 +807,7 @@ class ParamSimple() {
         sets = btbSets / decoders,
         chunks = decoders,
         dualPortRam = btbDualPortRam,
-        rasDepth = if(withRas) 4 else 0,
+        rasDepth = if(withRas) 8 else 0,  // openfpgaOS: Quake's recursive BSP walk blows a 4-deep RAS; 8 covers typical depth 10-25 call chains far better for ~4 extra MLAB entries
         hashWidth = btbHashWidth,
         readAt = 0,
         hitAt = 1+relaxedBtbHit.toInt,
