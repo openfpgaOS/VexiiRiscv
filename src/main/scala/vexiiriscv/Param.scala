@@ -125,6 +125,8 @@ class ParamSimple() {
   var btbDualPortRam = true
   var fpuIgnoreSubnormal = false
   var fpuWbAt = 2
+  var fpuWbWriteAt = 9
+  var fpuBypassFrom = -1 // -1 => allowBypassFrom.max(2)
   var fpuMulParam = FpuMulParam()
   var fpuAddSharedParam = FpuAddSharedParam()
   var withWhiteboxerOutputs = false
@@ -645,6 +647,8 @@ class ParamSimple() {
     opt[Unit]("fma-reduced-accuracy") action { (v, c) => fpuMulParam.fmaFullAccuracy = false }
     opt[Unit]("fpu-ignore-subnormal") action { (v, c) => fpuIgnoreSubnormal = true }
     opt[Int]("fpu-wb-at") action { (v, c) => fpuWbAt = v }
+    opt[Int]("fpu-wb-write-at") action { (v, c) => fpuWbWriteAt = v }
+    opt[Int]("fpu-bypass-from") action { (v, c) => fpuBypassFrom = v }
     opt[Int]("fpu-add-preshift-stage") action { (v, c) => fpuAddSharedParam.preShiftStage = v }
     opt[Int]("fpu-add-shifter-stage") action { (v, c) => fpuAddSharedParam.shifterStage = v }
     opt[Int]("fpu-add-math-stage") action { (v, c) => fpuAddSharedParam.mathStage = v }
@@ -1192,7 +1196,7 @@ class ParamSimple() {
         regBasedRam = regFileRegBasedRam,
         maskReadDuringWrite = false
       )
-      plugins += new WriteBackPlugin(lane0, FloatRegFile, writeAt = 9, allowBypassFrom = allowBypassFrom.max(2)) //Max 2 to save area on not so important instructions
+      plugins += new WriteBackPlugin(lane0, FloatRegFile, writeAt = fpuWbWriteAt, allowBypassFrom = if(fpuBypassFrom >= 0) fpuBypassFrom else allowBypassFrom.max(2)) //Max 2 to save area on not so important instructions
       plugins += new execute.fpu.FpuFlagsWritebackPlugin(lane0, pipTo = intWritebackAt)
       plugins += new execute.fpu.FpuCsrPlugin(List(lane0), intWritebackAt)
       plugins += new execute.fpu.FpuUnpackerPlugin(early0, ignoreSubnormal = fpuIgnoreSubnormal)
