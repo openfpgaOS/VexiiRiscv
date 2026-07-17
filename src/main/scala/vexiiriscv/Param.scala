@@ -171,6 +171,15 @@ class ParamSimple() {
   var lsuL1WritebackCount = 1
   var lsuL1Coherency = false
   var lsuL1TagsReadAsync = false
+  var lsuL1BankReadAt = 0
+  var lsuL1WayReadAt = 0
+  var lsuL1HitsAt = 1
+  var lsuL1HitAt = 2
+  var lsuL1BankMuxesAt = 1
+  var lsuL1BankMuxAt = 2
+  var lsuL1CtrlAt = 2
+  var gshareReadAt = 0
+  var historyFetchBypass = true
   var lsuMemDataWidthMin = 32
   var withLsuBypass = false
   var withIterativeShift = false
@@ -712,6 +721,13 @@ class ParamSimple() {
     opt[Int]("lsu-l1-store-buffer-slots") action { (v, c) => lsuStoreBufferSlots = v }
     opt[Int]("lsu-l1-store-buffer-ops") action { (v, c) => lsuStoreBufferOps = v }
     opt[Unit]("lsu-l1-tags-read-async") action { (v, c) =>  lsuL1TagsReadAsync = true }
+    opt[Int]("lsu-l1-bank-read-at") action { (v, c) => lsuL1BankReadAt = v }
+    opt[Int]("lsu-l1-way-read-at") action { (v, c) => lsuL1WayReadAt = v }
+    opt[Int]("lsu-l1-hits-at") action { (v, c) => lsuL1HitsAt = v }
+    opt[Int]("lsu-l1-hit-at") action { (v, c) => lsuL1HitAt = v }
+    opt[Int]("lsu-l1-bank-muxes-at") action { (v, c) => lsuL1BankMuxesAt = v }
+    opt[Int]("lsu-l1-bank-mux-at") action { (v, c) => lsuL1BankMuxAt = v }
+    opt[Int]("lsu-l1-ctrl-at") action { (v, c) => lsuL1CtrlAt = v }
     opt[String]("lsu-hardware-prefetch") action { (v, c) => lsuHardwarePrefetch = v }
     opt[Unit]("lsu-software-prefetch") action { (v, c) => lsuSoftwarePrefetch = true }
     opt[Int]("lsu-rpt-block-ahead-max") action { (v, c) => prefetcherRptParam.blockAheadMax = v }
@@ -745,6 +761,8 @@ class ParamSimple() {
     opt[Unit]("with-cfu") action { (v, c) => withCfu = true }
     opt[Int]("asid-width") action{ (v,c) => asidWidth = v }
     opt[Int]("gshare-bytes") action{ (v,c) => gshareBytes = v }
+    opt[Int]("gshare-read-at") action { (v, c) => gshareReadAt = v }
+    opt[Unit]("no-history-fetch-bypass") action { (v, c) => historyFetchBypass = false }
     opt[Unit]("dual-issue") action { (v, c) =>
       decoders = 2
       lanes = 2
@@ -823,11 +841,11 @@ class ParamSimple() {
       plugins += new prediction.GSharePlugin (
         memBytes = gshareBytes,
         historyWidth = 12,
-        readAt = 0,
+        readAt = gshareReadAt,
         bootMemClear = bootMemClear,
         banksCount = gshareBanks
       )
-      plugins += new prediction.HistoryPlugin()
+      plugins += new prediction.HistoryPlugin(historyFetchBypass = historyFetchBypass)
     }
     def shifter(layer: LaneLayer, shiftAt: Int = 0, formatAt: Int = 0) = withIterativeShift match {
       case false => new BarrelShifterPlugin(layer, with_slli_uw=withRvZba, shiftAt=shiftAt, formatAt=formatAt)
@@ -1049,6 +1067,13 @@ class ParamSimple() {
         writebackCount = lsuL1WritebackCount,
         setCount       = lsuL1Sets,
         wayCount       = lsuL1Ways,
+        bankReadAt     = lsuL1BankReadAt,
+        wayReadAt      = lsuL1WayReadAt,
+        hitsAt         = lsuL1HitsAt,
+        hitAt          = lsuL1HitAt,
+        bankMuxesAt    = lsuL1BankMuxesAt,
+        bankMuxAt      = lsuL1BankMuxAt,
+        ctrlAt         = lsuL1CtrlAt,
         withBypass     = withLsuBypass,
         withCoherency  = lsuL1Coherency,
         withCbm        = withRvcbm && !withRvcbmLlc,
