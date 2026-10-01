@@ -124,6 +124,7 @@ class ParamSimple() {
   var gshareBanks = 1
   var btbDualPortRam = true
   var fpuIgnoreSubnormal = false
+  var fpuI2fPipelined = false
   var fpuWbAt = 2
   var fpuWbWriteAt = 9
   var fpuBypassFrom = -1 // -1 => allowBypassFrom.max(2)
@@ -138,6 +139,7 @@ class ParamSimple() {
   var relaxedShift = false
   var relaxedSrc = true
   var relaxedBtb = false
+  var relaxedLearn = false
   var relaxedBtbHit = false
   var relaxedDiv = false
   var relaxedMulInputs = false
@@ -616,6 +618,7 @@ class ParamSimple() {
     opt[Unit]("relaxed-shift") action { (v, c) => relaxedShift = true }
     opt[Unit]("relaxed-src") action { (v, c) => relaxedSrc = true }
     opt[Unit]("relaxed-btb") action { (v, c) => relaxedBtb = true }
+    opt[Unit]("relaxed-learn") action { (v, c) => relaxedLearn = true }
     opt[Unit]("relaxed-btb-hit") action { (v, c) => relaxedBtbHit = true }
     opt[Unit]("stressed-btb") action { (v, c) => relaxedBtb = false }
     opt[Unit]("stressed-div") action { (v, c) => relaxedDiv = false }
@@ -655,6 +658,7 @@ class ParamSimple() {
     opt[Unit]("with-hart-id-input-defaulted") action { (v, c) => privParam.withHartIdInputDefaulted = true }
     opt[Unit]("fma-reduced-accuracy") action { (v, c) => fpuMulParam.fmaFullAccuracy = false }
     opt[Unit]("fpu-ignore-subnormal") action { (v, c) => fpuIgnoreSubnormal = true }
+    opt[Unit]("fpu-i2f-pipelined") action { (v, c) => fpuI2fPipelined = true }
     opt[Int]("fpu-wb-at") action { (v, c) => fpuWbAt = v }
     opt[Int]("fpu-wb-write-at") action { (v, c) => fpuWbWriteAt = v }
     opt[Int]("fpu-bypass-from") action { (v, c) => fpuBypassFrom = v }
@@ -821,7 +825,7 @@ class ParamSimple() {
     plugins += new schedule.ReschedulePlugin()
 
     // Branch prediction
-    plugins += new LearnPlugin()
+    plugins += new LearnPlugin(forceRegistered = relaxedLearn)
     if(withRas) assert(withBtb)
     if(withGShare) assert(withBtb)
     if(withBtb) {
@@ -1224,7 +1228,7 @@ class ParamSimple() {
       plugins += new WriteBackPlugin(lane0, FloatRegFile, writeAt = fpuWbWriteAt, allowBypassFrom = if(fpuBypassFrom >= 0) fpuBypassFrom else allowBypassFrom.max(2)) //Max 2 to save area on not so important instructions
       plugins += new execute.fpu.FpuFlagsWritebackPlugin(lane0, pipTo = intWritebackAt)
       plugins += new execute.fpu.FpuCsrPlugin(List(lane0), intWritebackAt)
-      plugins += new execute.fpu.FpuUnpackerPlugin(early0, ignoreSubnormal = fpuIgnoreSubnormal)
+      plugins += new execute.fpu.FpuUnpackerPlugin(early0, ignoreSubnormal = fpuIgnoreSubnormal, pipelinedI2f = fpuI2fPipelined)
       plugins += new execute.fpu.FpuAddSharedPlugin(lane0, p = fpuAddSharedParam)
       plugins += new execute.fpu.FpuAddPlugin(early0)
       plugins += new execute.fpu.FpuMulPlugin(early0, p = fpuMulParam)
